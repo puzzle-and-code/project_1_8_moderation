@@ -5,6 +5,7 @@ using Application.Interfaces.Services;
 using Application.Services;
 using Infrastructure.Authentication;
 using Infrastructure.DependencyInjections;
+using Infrastructure.Persistence;
 using Infrastructure.Persistence; // Для AppDbContext при авто-миграции
 using Infrastructure.Persistence.Filters;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -12,44 +13,41 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Подключаем контроллеры (DataAnnotations на DTO будут валидироваться автоматически)
 builder.Services.AddControllers();
-builder.Services.Configure<TildaOptions>(builder.Configuration.GetSection(TildaOptions.SectionName));
-builder.Services.AddHttpClient<TildaMcpClient>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(30);
-    client.DefaultRequestHeaders.UserAgent.Clear();
-    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", TildaMcpClient.UserAgent);
-});
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddApplication();
 
-// 2. Подключаем слои Application и Infrastructure (EF Core + Npgsql + snake_case)
+
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// 3. Настраиваем авторизацию через JWT Bearer
+
 var jwtOptions = builder.Configuration
     .GetSection(JwtOptions.SectionName)
     .Get<JwtOptions>()
-    ?? throw new InvalidOperationException("Секция JWT не найдена в конфигурации.");
+    ?? throw new InvalidOperationException(
+        "Секция JWT не найдена в конфигурации.");
 
 
 if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey))
 {
-    throw new InvalidOperationException("JWT SecretKey не задан в конфигурации.");
+    throw new InvalidOperationException(
+        "JWT SecretKey не задан в конфигурации.");
 }
 
 
 builder.Services
     .AddAuthentication(options =>
     {
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultAuthenticateScheme =
+            JwtBearerDefaults.AuthenticationScheme;
+
+        options.DefaultChallengeScheme =
+            JwtBearerDefaults.AuthenticationScheme;
     })
     .AddJwtBearer(options =>
     {
@@ -59,9 +57,16 @@ builder.Services
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
+
             ValidIssuer = jwtOptions.Issuer,
             ValidAudience = jwtOptions.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
+
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
+
+            // Указываем, какой Claim отвечает за роль пользователя
+            RoleClaimType = ClaimTypes.Role,
+
             ClockSkew = TimeSpan.Zero
         };
     });
@@ -70,7 +75,6 @@ builder.Services
 builder.Services.AddAuthorization();
 
 
-// CORS:
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy
@@ -84,9 +88,8 @@ builder.Services.AddCors(options =>
         .AllowCredentials());
 });
 
-
-// 4. Настраиваем Swagger (Swashbuckle) + кнопку Authorize для JWT
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -96,10 +99,10 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Backend API на .NET 8"
     });
 
-    // Filter 400 500 Errors
+
     options.OperationFilter<SwaggerDefaultErrorFilter>();
 
-    // Добавляем кнопку "Authorize" (замочек) в Swagger для ввода JWT-токена
+
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -128,7 +131,7 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// 5. Dev-окружение: включаем Swagger и автоматически применяем миграции БД при старте
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
