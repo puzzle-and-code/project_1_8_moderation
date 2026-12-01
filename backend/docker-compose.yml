@@ -62,6 +62,9 @@ services:
       Database__SslMode: Disable
       Database__CreateSchemaOnStartup: "true"
       Database__SeedData: "true"
+      Tilda__Token: ${TILDA_TOKEN:-}
+      Tilda__ProjectId: ${TILDA_PROJECT_ID:-58265}
+      Tilda__FeedUid: ${TILDA_FEED_UID:-423897625041}
 
     ports:
       - "${API_PORT:-5009}:8080"
