@@ -10,6 +10,8 @@ import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ContentEditor } from "@/components/ContentEditor";
+import { normalizeContent } from "@/components/contentHtml";
 import { authStore } from "@/store/AuthStore";
 import {
   createArticle,
@@ -40,7 +42,7 @@ const emptyForm: ArticleFormState = {
 function articlePayload(form: ArticleFormState) {
   return {
     title: form.title,
-    content: form.content,
+    content: normalizeContent(form.content),
     extraData: fieldToExtraData(form.extraData),
   };
 }
@@ -310,16 +312,12 @@ export default function ArticlePage() {
               slotProps={{ input: { readOnly: !canEdit } }}
               disabled={isSaving}
             />
-            <TextField
-              label="Содержание"
+            <ContentEditor
               value={form.content}
-              onChange={handleChange("content")}
-              fullWidth
-              margin="normal"
-              multiline
-              minRows={8}
-              slotProps={{ input: { readOnly: !canEdit } }}
-              disabled={isSaving}
+              onChange={(content) =>
+                setForm((prev) => ({ ...prev, content }))
+              }
+              disabled={!canEdit || isSaving}
             />
             <TextField
               label="Дополнительные данные"
