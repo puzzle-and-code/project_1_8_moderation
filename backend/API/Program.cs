@@ -1,12 +1,13 @@
+
+using API.Tilda;
 using Application.DependencyInjections;
+using Application.Interfaces.Services;
+using Application.Services;
 using Infrastructure.Authentication;
 using Infrastructure.DependencyInjections;
-<<<<<<< HEAD
 using Infrastructure.Persistence;
-=======
 using Infrastructure.Persistence; // Для AppDbContext при авто-миграции
 using Infrastructure.Persistence.Filters;
->>>>>>> 7158d40a8816a1df1f66a34e3046ba68040d7f05
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -17,14 +18,8 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-<<<<<<< HEAD
-
-builder.Services.AddControllers();
-
-=======
 // 1. Подключаем контроллеры (DataAnnotations на DTO будут валидироваться автоматически)
 builder.Services.AddControllers();
->>>>>>> 7158d40a8816a1df1f66a34e3046ba68040d7f05
 builder.Services.AddApplication();
 
 
@@ -85,9 +80,12 @@ builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy
         .WithOrigins(
             "http://localhost:5173",
-            "http://localhost:3000")
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000")
         .AllowAnyHeader()
-        .AllowAnyMethod());
+        .AllowAnyMethod()
+        .AllowCredentials());
 });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -140,28 +138,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 
     using var scope = app.Services.CreateScope();
-<<<<<<< HEAD
-
-    var dbContext = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
-
-    await dbContext.Database.MigrateAsync();
-=======
     var DateBaseContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await DateBaseContext.Database.MigrateAsync();
->>>>>>> 7158d40a8816a1df1f66a34e3046ba68040d7f05
 }
 
 app.UseHttpsRedirection();
 
 app.UseCors();
 
-<<<<<<< HEAD
-
-=======
 // Важен порядок: 
 // Сначала UseAuthentication (кто ты?),
->>>>>>> 7158d40a8816a1df1f66a34e3046ba68040d7f05
 app.UseAuthentication();
 
 // Затем UseAuthorization (что тебе можно?)
