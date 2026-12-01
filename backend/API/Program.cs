@@ -1,5 +1,8 @@
 
+using API.Tilda;
 using Application.DependencyInjections;
+using Application.Interfaces.Services;
+using Application.Services;
 using Infrastructure.Authentication;
 using Infrastructure.DependencyInjections;
 using Infrastructure.Persistence; // Для AppDbContext при авто-миграции
@@ -15,6 +18,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. Подключаем контроллеры (DataAnnotations на DTO будут валидироваться автоматически)
 builder.Services.AddControllers();
+builder.Services.Configure<TildaOptions>(builder.Configuration.GetSection(TildaOptions.SectionName));
+builder.Services.AddHttpClient<TildaMcpClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.UserAgent.Clear();
+    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", TildaMcpClient.UserAgent);
+});
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddApplication();
 
 // 2. Подключаем слои Application и Infrastructure (EF Core + Npgsql + snake_case)
@@ -62,9 +74,14 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy
-        .WithOrigins("http://localhost:5173", "http://localhost:3000")
+        .WithOrigins(
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000")
         .AllowAnyHeader()
-        .AllowAnyMethod());
+        .AllowAnyMethod()
+        .AllowCredentials());
 });
 
 

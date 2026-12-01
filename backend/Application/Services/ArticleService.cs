@@ -89,7 +89,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         Guid authorId,
         CancellationToken ct = default)
     {
-        return await db.Articles
+        return await _db.Articles
             .AsNoTracking()
             .Where(a => a.Id == articleId && a.AuthorId == authorId)
             .Select(a => new GetArticleDetailsDto
@@ -107,7 +107,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         Guid articleId,
         CancellationToken ct = default)
     {
-        return await db.Articles
+        return await _db.Articles
             .AsNoTracking()
             .Where(a => a.Id == articleId)
             .Select(a => new GetExternalArticleDto
