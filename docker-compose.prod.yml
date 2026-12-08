@@ -1,0 +1,138 @@
+# Production stack for one VPS.
+# Copy .env.production.example to /opt/paper/.env on the server (mode 600).
+# Do not commit real secrets.
+#
+# First run from the repo root (after SSH inventory):
+#   docker compose -f docker-compose.prod.yml --env-file .env up --build -d
+#
+# Rollback: docker compose -f docker-compose.prod.yml down
+# (volumes stay; add -v only if you intend to wipe Postgres)
+
+name: paper-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: paper-api:${IMAGE_TAG:-local}
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["dotnet", "API.dll", "--migrate-only"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Host: db
+      Database__Port: "5432"
+      Database__Database: ${POSTGRES_DB}
+      Database__Username: ${POSTGRES_USER}
+      Database__Password: ${POSTGRES_PASSWORD}
+      Database__SslMode: Disable
+      Database__CreateSchemaOnStartup: "false"
+      Database__SeedData: "false"
+      Database__MigrateOnStartup: "false"
+      Jwt__Issuer: ${JWT_ISSUER:-MyProjectApi}
+      Jwt__Audience: ${JWT_AUDIENCE:-MyProjectClient}
+      Jwt__SecretKey: ${JWT_SECRET_KEY}
+    networks:
+      - internal
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: paper-api:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Database__Host: db
+      Database__Port: "5432"
+      Database__Database: ${POSTGRES_DB}
+      Database__Username: ${POSTGRES_USER}
+      Database__Password: ${POSTGRES_PASSWORD}
+      Database__SslMode: Disable
+      Database__CreateSchemaOnStartup: "false"
+      Database__SeedData: "false"
+      Database__MigrateOnStartup: "false"
+      Jwt__Issuer: ${JWT_ISSUER:-MyProjectApi}
+      Jwt__Audience: ${JWT_AUDIENCE:-MyProjectClient}
+      Jwt__SecretKey: ${JWT_SECRET_KEY}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - internal
+      - public
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    image: paper-web:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    networks:
+      - public
+
+  proxy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - public
+
+networks:
+  public:
+  internal:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
