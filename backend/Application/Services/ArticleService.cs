@@ -77,7 +77,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         Guid authorId,
         CancellationToken ct = default)
     {
-        return await db.Articles
+        return await _db.Articles
             .AsNoTracking()
             .Where(a => a.Id == articleId && a.AuthorId == authorId)
             .Select(a => new GetArticleDetailsDto
@@ -95,7 +95,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         Guid articleId,
         CancellationToken ct = default)
     {
-        return await db.Articles
+        return await _db.Articles
             .AsNoTracking()
             .Where(a => a.Id == articleId)
             .Select(a => new GetExternalArticleDto
@@ -125,7 +125,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
                 "Комментарий не может быть длиннее 2000 символов.");
         }
 
-        var article = await db.Articles
+        var article = await _db.Articles
             .FirstOrDefaultAsync(a => a.Id == articleId, ct);
 
         if (article == null)
@@ -147,9 +147,9 @@ public class ArticleService(IAppDbContext _db) : IArticleService
             moderatorId,
             comment);
 
-        db.ArticleRejectionHistories.Add(history);
+        _db.ArticleRejectionHistories.Add(history);
 
-        await db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync(ct);
 
         return true;
     }
@@ -163,7 +163,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         ValidateExtraData(request.ExtraData);
 
 
-        var article = await db.Articles
+        var article = await _db.Articles
             .FirstOrDefaultAsync(
                 a => a.Id == articleId && a.AuthorId == authorId,
                 ct);
@@ -193,7 +193,7 @@ public class ArticleService(IAppDbContext _db) : IArticleService
 
         article.UpdatedAt = DateTime.UtcNow;
 
-        await db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync(ct);
 
         return true;
     }
