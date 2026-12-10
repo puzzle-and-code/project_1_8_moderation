@@ -28,7 +28,10 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - internal
+      internal:
+      shared_postgres:
+        aliases:
+          - db
 
   migrate:
     build:
@@ -45,8 +48,8 @@ services:
       Database__Host: db
       Database__Port: "5432"
       Database__Database: ${POSTGRES_DB}
-      Database__Username: ${POSTGRES_USER}
-      Database__Password: ${POSTGRES_PASSWORD}
+      Database__Username: ${DATABASE_USERNAME}
+      Database__Password: ${DATABASE_PASSWORD}
       Database__SslMode: Disable
       Database__CreateSchemaOnStartup: "false"
       Database__SeedData: "false"
@@ -74,8 +77,8 @@ services:
       Database__Host: db
       Database__Port: "5432"
       Database__Database: ${POSTGRES_DB}
-      Database__Username: ${POSTGRES_USER}
-      Database__Password: ${POSTGRES_PASSWORD}
+      Database__Username: ${DATABASE_USERNAME}
+      Database__Password: ${DATABASE_PASSWORD}
       Database__SslMode: Disable
       Database__CreateSchemaOnStartup: "false"
       Database__SeedData: "false"
@@ -131,6 +134,9 @@ services:
 networks:
   public:
   internal:
+  shared_postgres:
+    external: true
+    name: shared-postgres
 
 volumes:
   pgdata:

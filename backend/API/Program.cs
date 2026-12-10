@@ -23,10 +23,10 @@ var jwtOptions = builder.Configuration
     ?? throw new InvalidOperationException(
         "Секция JWT не найдена в конфигурации.");
 
-if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey))
+if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey) || jwtOptions.SecretKey.Length < 32)
 {
     throw new InvalidOperationException(
-        "JWT SecretKey не задан в конфигурации.");
+        "Jwt:SecretKey must be provided via environment (JWT_SECRET_KEY), at least 32 characters.");
 }
 
 builder.Services
