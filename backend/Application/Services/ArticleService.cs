@@ -91,6 +91,43 @@ public class ArticleService(IAppDbContext _db) : IArticleService
             .FirstOrDefaultAsync(ct);
     }
 
+    public async Task<List<GetArticleDto>> GetArticlesForModerationAsync(
+        CancellationToken ct = default)
+    {
+        return await _db.Articles
+            .AsNoTracking()
+            .Where(article => article.Status == ArticleStatus.OnModeration)
+            .OrderByDescending(article => article.UpdatedAt)
+            .Select(article => new GetArticleDto
+            {
+                Id = article.Id,
+                Title = article.Title,
+                Status = article.Status.ToString(),
+                UpdatedAt = article.UpdatedAt
+            })
+            .ToListAsync(ct);
+    }
+
+    public async Task<GetArticleDetailsDto?> GetArticleForModerationByIdAsync(
+        Guid articleId,
+        CancellationToken ct = default)
+    {
+        return await _db.Articles
+            .AsNoTracking()
+            .Where(article =>
+                article.Id == articleId &&
+                article.Status == ArticleStatus.OnModeration)
+            .Select(article => new GetArticleDetailsDto
+            {
+                Id = article.Id,
+                Title = article.Title,
+                Content = article.Content,
+                ExtraData = article.ExtraData,
+                Status = article.Status.ToString()
+            })
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<GetExternalArticleDto?> GetExternalArticleByIdAsync(
         Guid articleId,
         CancellationToken ct = default)
@@ -150,6 +187,36 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         db.ArticleRejectionHistories.Add(history);
 
         await db.SaveChangesAsync(ct);
+
+        return true;
+    }
+
+    public async Task<bool> ApproveArticleAsync(
+        Guid articleId,
+        Guid moderatorId,
+        CancellationToken ct = default)
+    {
+        var article = await _db.Articles
+            .FirstOrDefaultAsync(article => article.Id == articleId, ct);
+
+        if (article is null)
+        {
+            return false;
+        }
+
+        if (article.Status != ArticleStatus.OnModeration)
+        {
+            throw new InvalidOperationException(
+                "Принять можно только статью со статусом OnModeration.");
+        }
+
+        article.Status = ArticleStatus.Published;
+        article.UpdatedAt = DateTime.UtcNow;
+
+        var history = new ArticleApprovalHistory(articleId, moderatorId);
+        _db.ArticleApprovalHistories.Add(history);
+
+        await _db.SaveChangesAsync(ct);
 
         return true;
     }

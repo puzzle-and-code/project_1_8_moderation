@@ -19,6 +19,13 @@ public interface IArticleService
         Guid authorId,
         CancellationToken ct = default);
 
+    Task<List<GetArticleDto>> GetArticlesForModerationAsync(
+        CancellationToken ct = default);
+
+    Task<GetArticleDetailsDto?> GetArticleForModerationByIdAsync(
+        Guid articleId,
+        CancellationToken ct = default);
+
     Task<GetExternalArticleDto?> GetExternalArticleByIdAsync(
         Guid articleId,
         CancellationToken ct = default);
@@ -27,6 +34,11 @@ public interface IArticleService
         Guid articleId,
         Guid moderatorId,
         string comment,
+        CancellationToken ct = default);
+
+    Task<bool> ApproveArticleAsync(
+        Guid articleId,
+        Guid moderatorId,
         CancellationToken ct = default);
 
     Task<bool> UpdateArticleAsync(

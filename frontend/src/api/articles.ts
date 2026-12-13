@@ -47,6 +47,10 @@ export function getMyArticles(): Promise<MyArticle[]> {
   return apiClient<MyArticle[]>("/articles/mine");
 }
 
+export function getArticlesForModeration(): Promise<MyArticle[]> {
+  return apiClient<MyArticle[]>("/articles/moderation");
+}
+
 export function getArticle(id: string): Promise<ArticleDetails> {
   return apiClient<ArticleDetails>(`/articles/${id}`);
 }
@@ -70,6 +74,12 @@ export function updateArticle(
 
 export function submitArticle(id: string): Promise<ArticleDetails> {
   return apiClient<ArticleDetails>(`/articles/${id}/submit`, {
+    method: "POST",
+  });
+}
+
+export function approveArticle(id: string): Promise<void> {
+  return apiClient<void>(`/articles/${id}/approve`, {
     method: "POST",
   });
 }

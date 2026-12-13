@@ -79,10 +79,9 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
             });
         }
 
-        var article = await _articleService.GetArticleByIdAsync(
-            id,
-            user_id.Value,
-            ct);
+        var article = User.IsInRole("Moderator")
+            ? await _articleService.GetArticleForModerationByIdAsync(id, ct)
+            : await _articleService.GetArticleByIdAsync(id, user_id.Value, ct);
 
         if (article is null)
         {
@@ -90,6 +89,16 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
         }
 
         return Ok(article);
+    }
+
+    // Очередь статей, ожидающих решения модератора
+    [HttpGet("moderation")]
+    [Authorize(Roles = "Moderator")]
+    public async Task<ActionResult<List<GetArticleDto>>> GetForModeration(
+        CancellationToken ct)
+    {
+        var articles = await _articleService.GetArticlesForModerationAsync(ct);
+        return Ok(articles);
     }
 
     // Редактирование собственной статьи автором
@@ -176,6 +185,46 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
         catch (ArgumentException ex)
         {
             return BadRequest(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+    }
+
+    // Принятие статьи модератором
+    [HttpPost("{id:guid}/approve")]
+    [Authorize(Roles = "Moderator")]
+    public async Task<IActionResult> Approve(
+        Guid id,
+        CancellationToken ct)
+    {
+        var moderatorId = GetUserId();
+
+        if (moderatorId is null)
+        {
+            return Unauthorized(new
+            {
+                error = "Не удалось определить пользователя."
+            });
+        }
+
+        try
+        {
+            var approved = await _articleService.ApproveArticleAsync(
+                id,
+                moderatorId.Value,
+                ct);
+
+            if (!approved)
+            {
+                return NotFound(new
+                {
+                    error = "Статья не найдена."
+                });
+            }
+
+            return NoContent();
         }
         catch (InvalidOperationException ex)
         {

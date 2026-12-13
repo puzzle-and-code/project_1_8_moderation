@@ -71,6 +71,37 @@ namespace Infrastructure.Migrations
                     b.ToTable("articles", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.ArticleApprovalHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("article_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ModeratorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moderator_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_article_approval_history");
+
+                    b.HasIndex("ArticleId")
+                        .HasDatabaseName("ix_article_approval_history_article_id");
+
+                    b.HasIndex("ModeratorId")
+                        .HasDatabaseName("ix_article_approval_history_moderator_id");
+
+                    b.ToTable("article_approval_history", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.ArticleRejectionHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -212,6 +243,23 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_articles_users_author_id");
 
                     b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ArticleApprovalHistory", b =>
+                {
+                    b.HasOne("Domain.Entities.Article", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_article_approval_history_articles_article_id");
+
+                    b.HasOne("Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ModeratorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_article_approval_history_users_moderator_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.ArticleRejectionHistory", b =>
