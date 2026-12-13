@@ -30,17 +30,51 @@ public class SwaggerDefaultErrorFilter : IOperationFilter
             }
         }
 
-        // Добавляем 401 только если на эндпоинте или контроллере есть атрибут [Authorize]
-        var hasAuthorize = context.MethodInfo.DeclaringType.GetCustomAttributes(true).OfType<AuthorizeAttribute>().Any() ||
+        var hasAllowAnonymous = context.MethodInfo.DeclaringType?
+                                    .GetCustomAttributes(true)
+                                    .OfType<AllowAnonymousAttribute>()
+                                    .Any() == true ||
+                                context.MethodInfo.GetCustomAttributes(true)
+                                    .OfType<AllowAnonymousAttribute>()
+                                    .Any();
+
+        if (hasAllowAnonymous)
+        {
+            operation.Security = new List<OpenApiSecurityRequirement>();
+            return;
+        }
+
+        var hasAuthorize = context.MethodInfo.DeclaringType?
+                               .GetCustomAttributes(true)
+                               .OfType<AuthorizeAttribute>()
+                               .Any() == true ||
                            context.MethodInfo.GetCustomAttributes(true).OfType<AuthorizeAttribute>().Any();
 
-        if (hasAuthorize && !operation.Responses.ContainsKey("401"))
+        if (hasAuthorize)
         {
-            operation.Responses.Add("401", new OpenApiResponse
+            operation.Security = new List<OpenApiSecurityRequirement>
             {
-                Description = "Не авторизован",
-                Content = { ["application/json"] = mediaType }
-            });
+                new()
+                {
+                    [new OpenApiSecurityScheme
+                    {
+                        Reference = new OpenApiReference
+                        {
+                            Type = ReferenceType.SecurityScheme,
+                            Id = "Bearer"
+                        }
+                    }] = Array.Empty<string>()
+                }
+            };
+
+            if (!operation.Responses.ContainsKey("401"))
+            {
+                operation.Responses.Add("401", new OpenApiResponse
+                {
+                    Description = "Не авторизован",
+                    Content = { ["application/json"] = mediaType }
+                });
+            }
         }
     }
 

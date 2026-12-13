@@ -250,6 +250,53 @@ public class ArticleService(IAppDbContext _db) : IArticleService
         });
     }
 
+    public async Task<List<PreviewNewsCardDto>> GetPublicNewsAsync(
+        CancellationToken ct = default)
+    {
+        var publishedArticles = await _db.Articles
+            .AsNoTracking()
+            .Where(article => article.Status == ArticleStatus.Published)
+            .OrderByDescending(article => article.UpdatedAt)
+            .ThenByDescending(article => article.Id)
+            .Select(article => new
+            {
+                article.Id,
+                article.Title,
+                article.Content,
+                article.ExtraData
+            })
+            .ToListAsync(ct);
+
+        return publishedArticles
+            .Select(article => new PreviewNewsCardDto
+            {
+                Id = article.Id,
+                Title = article.Title,
+                Excerpt = BuildExcerpt(article.Content),
+                ImageUrl = GetImageUrl(article.ExtraData)
+            })
+            .ToList();
+    }
+
+    public async Task<PreviewNewsDetailsDto?> GetPublicNewsByIdAsync(
+        Guid newsId,
+        CancellationToken ct = default)
+    {
+        return await _db.Articles
+            .AsNoTracking()
+            .Where(article =>
+                article.Id == newsId &&
+                article.Status == ArticleStatus.Published)
+            .Select(article => new PreviewNewsDetailsDto
+            {
+                Id = article.Id,
+                Title = article.Title,
+                Content = article.Content,
+                ImageUrl = GetImageUrl(article.ExtraData)
+            })
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<bool> RejectArticleAsync(
         Guid articleId,
         Guid moderatorId,

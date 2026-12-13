@@ -43,6 +43,13 @@ public interface IArticleService
         bool isModerator,
         CancellationToken ct = default);
 
+    Task<List<PreviewNewsCardDto>> GetPublicNewsAsync(
+        CancellationToken ct = default);
+
+    Task<PreviewNewsDetailsDto?> GetPublicNewsByIdAsync(
+        Guid newsId,
+        CancellationToken ct = default);
+
     Task<bool> RejectArticleAsync(
         Guid articleId,
         Guid moderatorId,
