@@ -120,7 +120,7 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
 
         try
         {
-            var updated = await articleService.UpdateArticleAsync(
+            var updated = await _articleService.UpdateArticleAsync(
                 id,
                 authorId.Value,
                 request,
@@ -166,7 +166,7 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
 
         try
         {
-            var rejected = await articleService.RejectArticleAsync(
+            var rejected = await _articleService.RejectArticleAsync(
                 id,
                 moderatorId.Value,
                 request.Comment,

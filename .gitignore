@@ -88,3 +88,8 @@ $RECYCLE.BIN/
 
 # AI
 .cursor
+
+# Local ops notes (not for GitHub)
+/plan.md
+/ports.md
+*.ops.md

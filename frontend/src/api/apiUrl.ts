@@ -6,7 +6,14 @@ export function resolveApiUrl(): string {
     return configured;
   }
 
-  const host =
-    typeof window === "undefined" ? "localhost" : window.location.hostname;
-  return `http://${host}:${API_PORT}/api`;
+  if (typeof window === "undefined") {
+    return `http://localhost:${API_PORT}/api`;
+  }
+
+  const { protocol, hostname, port } = window.location;
+  if (port === "" || port === "80" || port === "443") {
+    return `${protocol}//${hostname}/api`;
+  }
+
+  return `http://${hostname}:${API_PORT}/api`;
 }

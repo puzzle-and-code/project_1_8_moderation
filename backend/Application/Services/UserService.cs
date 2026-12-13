@@ -9,7 +9,7 @@ using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
-using Domain.Entities.UnTabled;
+using Domain.Enums;
 
 
 
@@ -19,7 +19,7 @@ public class UserService(IAppDbContext _db, IJwtProvider _jwtProvider) : IUserSe
 {
 
 
-    public async Task<Roles?> GetUserRole(Guid userId, CancellationToken ct = default)
+    public async Task<UserRole?> GetUserRole(Guid userId, CancellationToken ct = default)
     {
 
         User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
@@ -37,7 +37,7 @@ public class UserService(IAppDbContext _db, IJwtProvider _jwtProvider) : IUserSe
 
     public async Task<int?> GetUserIntRole(Guid userId, CancellationToken ct = default)
     {
-        Roles? role = await GetUserRole(userId, ct);
+        UserRole? role = await GetUserRole(userId, ct);
 
         if (!role.HasValue)
             return null;
