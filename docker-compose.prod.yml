@@ -95,6 +95,7 @@ services:
     networks:
       - internal
       - public
+      - edge
 
   web:
     build:
@@ -112,6 +113,7 @@ services:
       start_period: 5s
     networks:
       - public
+      - edge
 
   proxy:
     image: caddy:2.9-alpine
@@ -130,6 +132,7 @@ services:
       - caddy_config:/config
     networks:
       - public
+      - edge
 
 networks:
   public:
@@ -137,6 +140,9 @@ networks:
   shared_postgres:
     external: true
     name: shared-postgres
+  edge:
+    external: true
+    name: edge
 
 volumes:
   pgdata:

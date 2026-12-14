@@ -1,8 +1,4 @@
-{
-	auto_https off
-}
-
-:80 {
+paper.it-legko.ru {
 	encode gzip
 
 	handle /api* {
@@ -14,8 +10,19 @@
 	}
 }
 
-:443 {
-	tls internal
+form.it-legko.ru {
+	encode gzip
+
+	handle /api* {
+		reverse_proxy form-api:8080
+	}
+
+	handle {
+		reverse_proxy form-web:80
+	}
+}
+
+:80 {
 	encode gzip
 
 	handle /api* {
