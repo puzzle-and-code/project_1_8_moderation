@@ -93,9 +93,10 @@ services:
       retries: 12
       start_period: 25s
     networks:
-      - internal
-      - public
-      - edge
+      internal:
+      public:
+        aliases:
+          - paper-api
 
   web:
     build:
@@ -112,8 +113,9 @@ services:
       retries: 6
       start_period: 5s
     networks:
-      - public
-      - edge
+      public:
+        aliases:
+          - paper-web
 
   proxy:
     image: caddy:2.9-alpine
