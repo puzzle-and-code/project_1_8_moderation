@@ -1,5 +1,5 @@
 # Production stack for one VPS.
-# Copy .env.production.example to /opt/paper/.env on the server (mode 600).
+# Copy .env.production.example to /opt/apps/paper/.env on the server (mode 600).
 # Do not commit real secrets.
 #
 # First run from the repo root (after SSH inventory):

@@ -50,8 +50,16 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
+          ssh_opts=(-o BatchMode=yes -o PreferredAuthentications=publickey)
+          ssh "${ssh_opts[@]}" "${SSH_USER}@${SSH_HOST}" 'set -e
+            mkdir -p /opt/apps/paper
+            if [ ! -f /opt/apps/paper/.env ] && [ -f /opt/paper/.env ]; then
+              cp -a /opt/paper/.env /opt/apps/paper/.env
+              chmod 600 /opt/apps/paper/.env
+            fi
+          '
           rsync -az --exclude '.git/' --exclude '.env' --exclude 'node_modules/' --exclude 'dist/' \
-            ./ "${SSH_USER}@${SSH_HOST}:/opt/paper/"
+            ./ "${SSH_USER}@${SSH_HOST}:/opt/apps/paper/"
 
       - name: Load images and start
         env:
@@ -60,7 +68,7 @@ jobs:
         run: |
           gzip -dc /tmp/paper-images.tar.gz | ssh -o BatchMode=yes -o PreferredAuthentications=publickey "${SSH_USER}@${SSH_HOST}" docker load
           ssh -o BatchMode=yes -o PreferredAuthentications=publickey "${SSH_USER}@${SSH_HOST}" \
-            "cd /opt/paper && IMAGE_TAG=${GITHUB_SHA} docker compose -f docker-compose.prod.yml --env-file .env up -d --no-build"
+            "cd /opt/apps/paper && IMAGE_TAG=${GITHUB_SHA} docker compose -f docker-compose.prod.yml --env-file .env up -d --no-build"
 
       - name: Smoke
         env:
@@ -69,6 +77,10 @@ jobs:
         run: |
           ssh -o BatchMode=yes -o PreferredAuthentications=publickey "${SSH_USER}@${SSH_HOST}" 'set -e
             curl -fsS http://127.0.0.1/api/health
+            echo
+            curl -fsS -H "Host: paper.it-legko.ru" http://127.0.0.1/api/health
+            echo
+            curl -fsS -H "Host: forms.it-legko.ru" http://127.0.0.1/api/health
             echo
             curl -fsS http://127.0.0.1:81/api/health
             echo
