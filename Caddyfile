@@ -2,7 +2,7 @@
 	auto_https disable_redirects
 }
 
-paper.it-legko.ru {
+http://paper.it-legko.ru, paper.it-legko.ru {
 	encode gzip
 
 	handle /api* {
@@ -14,7 +14,7 @@ paper.it-legko.ru {
 	}
 }
 
-forms.it-legko.ru {
+http://forms.it-legko.ru, forms.it-legko.ru {
 	encode gzip
 
 	handle /api* {
