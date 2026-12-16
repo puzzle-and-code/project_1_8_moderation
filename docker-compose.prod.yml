@@ -1,5 +1,5 @@
 # Production stack for one VPS.
-# Copy .env.production.example to /opt/paper/.env on the server (mode 600).
+# Copy .env.production.example to /opt/apps/paper/.env on the server (mode 600).
 # Do not commit real secrets.
 #
 # First run from the repo root (after SSH inventory):
@@ -93,8 +93,10 @@ services:
       retries: 12
       start_period: 25s
     networks:
-      - internal
-      - public
+      internal:
+      public:
+        aliases:
+          - paper-api
 
   web:
     build:
@@ -111,7 +113,9 @@ services:
       retries: 6
       start_period: 5s
     networks:
-      - public
+      public:
+        aliases:
+          - paper-web
 
   proxy:
     image: caddy:2.9-alpine
@@ -130,6 +134,7 @@ services:
       - caddy_config:/config
     networks:
       - public
+      - edge
 
 networks:
   public:
@@ -137,6 +142,9 @@ networks:
   shared_postgres:
     external: true
     name: shared-postgres
+  edge:
+    external: true
+    name: edge
 
 volumes:
   pgdata:

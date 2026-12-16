@@ -1,28 +1,39 @@
 {
-	auto_https off
+	auto_https disable_redirects
+}
+
+paper.it-legko.ru {
+	encode gzip
+
+	handle /api* {
+		reverse_proxy paper-api:8080
+	}
+
+	handle {
+		reverse_proxy paper-web:80
+	}
+}
+
+forms.it-legko.ru {
+	encode gzip
+
+	handle /api* {
+		reverse_proxy form-api:8080
+	}
+
+	handle {
+		reverse_proxy form-web:80
+	}
 }
 
 :80 {
 	encode gzip
 
 	handle /api* {
-		reverse_proxy api:8080
+		reverse_proxy paper-api:8080
 	}
 
 	handle {
-		reverse_proxy web:80
-	}
-}
-
-:443 {
-	tls internal
-	encode gzip
-
-	handle /api* {
-		reverse_proxy api:8080
-	}
-
-	handle {
-		reverse_proxy web:80
+		reverse_proxy paper-web:80
 	}
 }
