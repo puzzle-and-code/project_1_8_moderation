@@ -19,14 +19,46 @@ public interface IArticleService
         Guid authorId,
         CancellationToken ct = default);
 
+    Task<List<GetArticleDto>> GetArticlesForModerationAsync(
+        CancellationToken ct = default);
+
+    Task<GetArticleDetailsDto?> GetArticleForModerationByIdAsync(
+        Guid articleId,
+        CancellationToken ct = default);
+
     Task<GetExternalArticleDto?> GetExternalArticleByIdAsync(
         Guid articleId,
+        CancellationToken ct = default);
+
+    Task<List<PreviewNewsCardDto>?> GetPreviewNewsAsync(
+        Guid articleId,
+        Guid userId,
+        bool isModerator,
+        CancellationToken ct = default);
+
+    Task<(bool PreviewAvailable, PreviewNewsDetailsDto? News)> GetPreviewNewsByIdAsync(
+        Guid articleId,
+        Guid newsId,
+        Guid userId,
+        bool isModerator,
+        CancellationToken ct = default);
+
+    Task<List<PreviewNewsCardDto>> GetPublicNewsAsync(
+        CancellationToken ct = default);
+
+    Task<PreviewNewsDetailsDto?> GetPublicNewsByIdAsync(
+        Guid newsId,
         CancellationToken ct = default);
 
     Task<bool> RejectArticleAsync(
         Guid articleId,
         Guid moderatorId,
         string comment,
+        CancellationToken ct = default);
+
+    Task<bool> ApproveArticleAsync(
+        Guid articleId,
+        Guid moderatorId,
         CancellationToken ct = default);
 
     Task<bool> UpdateArticleAsync(

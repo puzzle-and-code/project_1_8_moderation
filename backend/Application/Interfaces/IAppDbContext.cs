@@ -13,5 +13,8 @@ public interface IAppDbContext
 
     DbSet<ArticleRejectionHistory> ArticleRejectionHistories { get; }
 
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    DbSet<ArticleApprovalHistory> ArticleApprovalHistories { get; }
+
+    Task<int> SaveChangesAsync(
+        CancellationToken cancellationToken = default);
 }

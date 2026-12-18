@@ -4,6 +4,7 @@ public enum ArticleStatus
 {
     Draft,
     OnModeration,
+    Accepted,
     Published,
     Rejected
 }

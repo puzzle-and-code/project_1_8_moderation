@@ -20,6 +20,9 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ArticleRejectionHistory> ArticleRejectionHistories =>
         Set<ArticleRejectionHistory>();
 
+    public DbSet<ArticleApprovalHistory> ArticleApprovalHistories =>
+        Set<ArticleApprovalHistory>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

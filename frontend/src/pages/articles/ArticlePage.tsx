@@ -14,6 +14,7 @@ import { ContentEditor } from "@/components/ContentEditor";
 import { normalizeContent } from "@/components/contentHtml";
 import { authStore } from "@/store/AuthStore";
 import {
+  approveArticle,
   createArticle,
   extraDataToField,
   fieldToExtraData,
@@ -47,70 +48,6 @@ function articlePayload(form: ArticleFormState) {
   };
 }
 
-function publicArticleUrl(articleId: string): string {
-  return `${window.location.origin}/a/${articleId}`;
-}
-
-function PublishPanel({ articleId }: { articleId?: string }) {
-  const [isPublished, setIsPublished] = useState(false);
-  const [copyMessage, setCopyMessage] = useState("");
-  const link = articleId ? publicArticleUrl(articleId) : "";
-
-  const copyLink = async () => {
-    if (!link) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopyMessage("Ссылка скопирована");
-    } catch {
-      setCopyMessage("Не удалось скопировать ссылку");
-    }
-  };
-
-  return (
-    <Paper elevation={3} sx={{ p: 2, borderRadius: 3, width: { xs: "100%", md: 260 } }}>
-      <Typography component="h2" variant="h6" sx={{ mb: 2 }}>
-        Публикация
-      </Typography>
-      {isPublished ? (
-        <Box>
-          <Typography sx={{ mb: 1, fontWeight: 600 }}>Опубликовано</Typography>
-          {link && (
-            <Typography
-              component="a"
-              href={link}
-              target="_blank"
-              rel="noreferrer"
-              sx={{ display: "block", mb: 1, wordBreak: "break-all" }}
-            >
-              {link}
-            </Typography>
-          )}
-          <Button type="button" variant="outlined" onClick={copyLink} disabled={!link}>
-            Копировать
-          </Button>
-          {copyMessage && (
-            <Typography variant="body2" sx={{ mt: 1 }} role="status">
-              {copyMessage}
-            </Typography>
-          )}
-        </Box>
-      ) : (
-        <Button
-          type="button"
-          variant="contained"
-          onClick={() => setIsPublished(true)}
-          disabled={!articleId}
-        >
-          Опубликовать
-        </Button>
-      )}
-    </Paper>
-  );
-}
-
 function formFromArticle(article: ArticleDetails): ArticleFormState {
   return {
     title: article.title ?? "",
@@ -123,16 +60,18 @@ export default function ArticlePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isNew = !id;
+  const isModerator = authStore.user?.role === "Moderator";
 
   const [form, setForm] = useState<ArticleFormState>(emptyForm);
   const [status, setStatus] = useState<string>(isNew ? "Draft" : "");
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [isLoading, setIsLoading] = useState(!isNew);
+  const [loadedArticleId, setLoadedArticleId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const isLoading = Boolean(id) && loadedArticleId !== id;
   const isOnModeration = status === "OnModeration";
-  const canEdit = isNew || (!isLoading && !loadError && !isOnModeration);
+  const canEdit = !isModerator && (isNew || (!isLoading && !loadError && !isOnModeration));
 
   useEffect(() => {
     if (!id) {
@@ -140,9 +79,6 @@ export default function ArticlePage() {
     }
 
     let active = true;
-    setIsLoading(true);
-    setLoadError("");
-    setSaveError("");
 
     getArticle(id)
       .then((article) => {
@@ -152,7 +88,9 @@ export default function ArticlePage() {
 
         setForm(formFromArticle(article));
         setStatus(article.status);
-        setIsLoading(false);
+        setLoadError("");
+        setSaveError("");
+        setLoadedArticleId(id);
       })
       .catch((error: unknown) => {
         if (!active) {
@@ -162,7 +100,7 @@ export default function ArticlePage() {
         setLoadError(
           error instanceof Error ? error.message : "Не удалось загрузить статью.",
         );
-        setIsLoading(false);
+        setLoadedArticleId(id);
       });
 
     return () => {
@@ -228,8 +166,28 @@ export default function ArticlePage() {
     }
   };
 
+  const handleApprove = async () => {
+    if (!isModerator || !id || status !== "OnModeration" || isSaving) {
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError("");
+
+    try {
+      await approveArticle(id);
+      navigate("/");
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error ? error.message : "Не удалось принять статью.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const canSubmit = canEdit && !isNew && status === "Draft";
-  const showPublishPanel = authStore.user?.role === "Moderator" && !isLoading && !loadError;
+  const canApprove = isModerator && !isLoading && !loadError && status === "OnModeration";
 
   return (
     <Container maxWidth="lg" sx={{ py: 4, textAlign: "left" }}>
@@ -279,7 +237,7 @@ export default function ArticlePage() {
           </Box>
         )}
 
-        {loadError && <Alert severity="error">{loadError}</Alert>}
+        {!isLoading && loadError && <Alert severity="error">{loadError}</Alert>}
 
         {!isLoading && !loadError && (
           <Box component="form" onSubmit={handleSubmit} noValidate>
@@ -350,8 +308,22 @@ export default function ArticlePage() {
             )}
           </Box>
         )}
+        {canApprove && (
+          <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: "divider" }}>
+            <Typography component="h2" variant="h6" sx={{ mb: 2 }}>
+              Решение модератора
+            </Typography>
+            <Button
+              type="button"
+              variant="contained"
+              onClick={handleApprove}
+              disabled={isSaving}
+            >
+              {isSaving ? "Публикация…" : "Опубликовать"}
+            </Button>
+          </Box>
+        )}
         </Paper>
-        {showPublishPanel && <PublishPanel articleId={id} />}
       </Box>
     </Container>
   );

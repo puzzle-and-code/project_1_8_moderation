@@ -13,7 +13,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { Link, useNavigate } from "react-router-dom";
-import { getMyArticles } from "@/api/articles";
+import { getArticlesForModeration, getMyArticles } from "@/api/articles";
 import { authStore } from "@/store/AuthStore";
 import {
   articleStatusColor,
@@ -76,7 +76,7 @@ export default function MyArticlesPage() {
   useEffect(() => {
     let active = true;
 
-    getMyArticles()
+    (isModerator ? getArticlesForModeration() : getMyArticles())
       .then((articles) => {
         if (!active) {
           return;
@@ -106,7 +106,7 @@ export default function MyArticlesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isModerator]);
 
   return (
     <Container maxWidth="lg" sx={{ py: 4, textAlign: "left" }}>
@@ -126,9 +126,9 @@ export default function MyArticlesPage() {
             variant="h4"
             sx={{ m: 0, fontWeight: 500, color: "text.primary" }}
           >
-            Мои статьи
+            {isModerator ? "Статьи на модерации" : "Мои статьи"}
           </Typography>
-          {view.status !== "empty" && <CreateArticleButton />}
+          {!isModerator && view.status !== "empty" && <CreateArticleButton />}
         </Box>
 
         {view.status === "loading" && (
@@ -145,7 +145,7 @@ export default function MyArticlesPage() {
             <Typography sx={{ mb: 2 }}>
               {isModerator ? "Нет статей на модерации" : "У вас пока нет статей"}
             </Typography>
-            <CreateArticleButton />
+            {!isModerator && <CreateArticleButton />}
           </Box>
         )}
 
@@ -191,7 +191,7 @@ export default function MyArticlesPage() {
               ))}
             </Box>
             <Box sx={{ display: { xs: "none", md: "block" }, overflowX: "auto" }}>
-              <Table aria-label="Список своих статей">
+              <Table aria-label={isModerator ? "Статьи на модерации" : "Список своих статей"}>
                 <TableHead>
                   <TableRow>
                     <TableCell scope="col">Название</TableCell>

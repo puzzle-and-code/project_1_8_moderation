@@ -79,10 +79,9 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
             });
         }
 
-        var article = await _articleService.GetArticleByIdAsync(
-            id,
-            user_id.Value,
-            ct);
+        var article = User.IsInRole("Moderator")
+            ? await _articleService.GetArticleForModerationByIdAsync(id, ct)
+            : await _articleService.GetArticleByIdAsync(id, user_id.Value, ct);
 
         if (article is null)
         {
@@ -90,6 +89,75 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
         }
 
         return Ok(article);
+    }
+
+    [HttpGet("{id:guid}/preview/news")]
+    public async Task<ActionResult<List<PreviewNewsCardDto>>> GetPreviewNews(
+        Guid id,
+        CancellationToken ct)
+    {
+        var userId = GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new { error = "Не удалось определить пользователя." });
+        }
+
+        var news = await _articleService.GetPreviewNewsAsync(
+            id,
+            userId.Value,
+            User.IsInRole("Moderator"),
+            ct);
+
+        if (news is null)
+        {
+            return NotFound(new { error = "Предпросмотр недоступен." });
+        }
+
+        return Ok(news);
+    }
+
+    [HttpGet("{id:guid}/preview/news/{newsId:guid}")]
+    public async Task<ActionResult<PreviewNewsDetailsDto>> GetPreviewNewsById(
+        Guid id,
+        Guid newsId,
+        CancellationToken ct)
+    {
+        var userId = GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new { error = "Не удалось определить пользователя." });
+        }
+
+        var result = await _articleService.GetPreviewNewsByIdAsync(
+            id,
+            newsId,
+            userId.Value,
+            User.IsInRole("Moderator"),
+            ct);
+
+        if (!result.PreviewAvailable)
+        {
+            return NotFound(new { error = "Предпросмотр недоступен." });
+        }
+
+        if (result.News is null)
+        {
+            return NotFound(new { error = "Новость не найдена." });
+        }
+
+        return Ok(result.News);
+    }
+
+    // Очередь статей, ожидающих решения модератора
+    [HttpGet("moderation")]
+    [Authorize(Roles = "Moderator")]
+    public async Task<ActionResult<List<GetArticleDto>>> GetForModeration(
+        CancellationToken ct)
+    {
+        var articles = await _articleService.GetArticlesForModerationAsync(ct);
+        return Ok(articles);
     }
 
     // Редактирование собственной статьи автором
@@ -176,6 +244,46 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
         catch (ArgumentException ex)
         {
             return BadRequest(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+    }
+
+    // Принятие статьи модератором
+    [HttpPost("{id:guid}/approve")]
+    [Authorize(Roles = "Moderator")]
+    public async Task<IActionResult> Approve(
+        Guid id,
+        CancellationToken ct)
+    {
+        var moderatorId = GetUserId();
+
+        if (moderatorId is null)
+        {
+            return Unauthorized(new
+            {
+                error = "Не удалось определить пользователя."
+            });
+        }
+
+        try
+        {
+            var approved = await _articleService.ApproveArticleAsync(
+                id,
+                moderatorId.Value,
+                ct);
+
+            if (!approved)
+            {
+                return NotFound(new
+                {
+                    error = "Статья не найдена."
+                });
+            }
+
+            return NoContent();
         }
         catch (InvalidOperationException ex)
         {
