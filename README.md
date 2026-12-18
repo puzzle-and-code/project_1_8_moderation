@@ -8,4 +8,4 @@
 
 - URL: http://paper.it-legko.ru
 - Deploy directory: `/opt/apps/paper`
-- Shared edge Caddy on this stack also terminates http://forms.it-legko.ru to formbuilder
+- Shared edge Caddy on this stack also terminates http://asky.it-legko.ru to formbuilder

@@ -14,7 +14,7 @@ http://paper.it-legko.ru, paper.it-legko.ru {
 	}
 }
 
-http://forms.it-legko.ru, forms.it-legko.ru {
+http://asky.it-legko.ru, asky.it-legko.ru {
 	encode gzip
 
 	handle /api* {

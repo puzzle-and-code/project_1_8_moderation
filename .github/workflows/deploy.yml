@@ -81,7 +81,7 @@ jobs:
             echo
             curl -fsS -H "Host: paper.it-legko.ru" http://127.0.0.1/api/health
             echo
-            curl -fsS -H "Host: forms.it-legko.ru" http://127.0.0.1/api/health
+            curl -fsS -H "Host: asky.it-legko.ru" http://127.0.0.1/api/health
             echo
             curl -fsS http://127.0.0.1:81/api/health
             echo
