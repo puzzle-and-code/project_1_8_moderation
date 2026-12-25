@@ -145,6 +145,42 @@ public class ArticleService(IAppDbContext _db) : IArticleService
             .FirstOrDefaultAsync(ct);
     }
 
+    public async Task<bool> SubmitArticleAsync(
+        Guid articleId,
+        Guid authorId,
+        CancellationToken ct = default)
+    {
+        var article = await _db.Articles
+            .FirstOrDefaultAsync(
+                a => a.Id == articleId && a.AuthorId == authorId,
+                ct);
+
+        if (article is null)
+        {
+            return false;
+        }
+
+        if (article.Status != ArticleStatus.Draft)
+        {
+            throw new InvalidOperationException(
+                "На модерацию можно отправить только черновик.");
+        }
+
+        if (string.IsNullOrWhiteSpace(article.Title) ||
+            string.IsNullOrWhiteSpace(article.Content))
+        {
+            throw new ArgumentException(
+                "Перед отправкой на модерацию заполните название и содержание статьи.");
+        }
+
+        article.Status = ArticleStatus.OnModeration;
+        article.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);
+
+        return true;
+    }
+
     public async Task<List<PreviewNewsCardDto>?> GetPreviewNewsAsync(
         Guid articleId,
         Guid userId,

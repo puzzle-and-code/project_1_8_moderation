@@ -205,6 +205,53 @@ public class ArticlesController(IArticleService _articleService) : ControllerBas
         }
     }
 
+    [HttpPost("{id:guid}/submit")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Submit(
+        Guid id,
+        CancellationToken ct)
+    {
+        var authorId = GetUserId();
+
+        if (authorId is null)
+        {
+            return Unauthorized(new
+            {
+                error = "Не удалось определить пользователя."
+            });
+        }
+
+        try
+        {
+            var submitted = await _articleService.SubmitArticleAsync(
+                id,
+                authorId.Value,
+                ct);
+
+            if (!submitted)
+            {
+                return NotFound(new
+                {
+                    error = "Статья не найдена."
+                });
+            }
+
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+    }
+
     // Отклонение статьи модератором
     [HttpPost("{id:guid}/reject")]
     [Authorize(Roles = "Moderator")]
