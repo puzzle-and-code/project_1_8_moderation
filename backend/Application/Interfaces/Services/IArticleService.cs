@@ -30,6 +30,11 @@ public interface IArticleService
         Guid articleId,
         CancellationToken ct = default);
 
+    Task<bool> SubmitArticleAsync(
+        Guid articleId,
+        Guid authorId,
+        CancellationToken ct = default);
+
     Task<List<PreviewNewsCardDto>?> GetPreviewNewsAsync(
         Guid articleId,
         Guid userId,
